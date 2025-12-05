@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>5G模组短信解码器 (UCS-2)</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-color: #1e293b;
+            --border-color: #e2e8f0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            width: 100%;
+            max-width: 600px;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            color: var(--primary-color);
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            padding: 10px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 14px;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin: 1rem 0;
+        }
+
+        button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        .btn-decode {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-clear {
+            background-color: #94a3b8;
+            color: white;
+        }
+
+        .result-box {
+            margin-top: 1rem;
+            padding: 1rem;
+            background-color: #f1f5f9;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+            min-height: 50px;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+
+        .error {
+            border-left-color: #ef4444;
+            color: #ef4444;
+        }
+        
+        .footer {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>5G 模组短信 Hex 解码</h1>
+    
+    <label for="hexInput">输入十六进制字符串 (UCS-2)</label>
+    <textarea id="hexInput" placeholder="例如: 961FFF0C4E1A..."></textarea>
+
+    <div class="btn-group">
+        <button class="btn-clear" onclick="clearAll()">清空</button>
+        <button class="btn-decode" onclick="decodeSMS()">解码</button>
+    </div>
+
+    <label>解码结果：</label>
+    <div id="result" class="result-box">等待输入...</div>
+
+    <div class="footer">
+        适用于 SIMCOM/Quectel/Fibocom 等模组的 Text Mode 中文短信
+    </div>
+</div>
+
+<script>
+    function decodeSMS() {
+        const input = document.getElementById('hexInput').value;
+        const resultDiv = document.getElementById('result');
+        
+        let cleanHex = input.replace(/[^0-9a-fA-F]/g, '');
+
+        if (!cleanHex) {
+            resultDiv.innerText = "请输入内容";
+            resultDiv.classList.add('error');
+            return;
+        }
+
+        if (cleanHex.length % 4 !== 0) {
+            resultDiv.innerText = "错误：Hex 字符串长度必须是 4 的倍数 (UCS-2 编码为每字 4 位)。当前长度: " + cleanHex.length;
+            resultDiv.classList.add('error');
+            return;
+        }
+
+        try {
+            let output = "";
+            for (let i = 0; i < cleanHex.length; i += 4) {
+                const hexChar = cleanHex.substr(i, 4);
+                const charCode = parseInt(hexChar, 16);
+                output += String.fromCharCode(charCode);
+            }
+            
+            resultDiv.innerText = output;
+            resultDiv.classList.remove('error');
+
+        } catch (e) {
+            resultDiv.innerText = "解码发生错误：" + e.message;
+            resultDiv.classList.add('error');
+        }
+    }
+
+    function clearAll() {
+        document.getElementById('hexInput').value = '';
+        const resultDiv = document.getElementById('result');
+        resultDiv.innerText = '等待输入...';
+        resultDiv.classList.remove('error');
+    }
+</script>
+
+</body>
+</html>
